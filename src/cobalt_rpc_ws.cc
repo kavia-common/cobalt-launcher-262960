@@ -89,6 +89,7 @@ int init_ws_rpc(int argc, char** argv) {
   }
 
   std::vector<const char*> args;
+  cobalt_state_t stateOnInit = STARTED;
   args.push_back("cobalt-launcher");
 #ifndef ENABLE_NPLB
 #ifdef ENABLE_EVERGREEN_LITE
@@ -99,6 +100,8 @@ int init_ws_rpc(int argc, char** argv) {
     args.push_back(argv[i]);
     if (strncmp(argv[i], "--url=", 6) == 0) {
       server->setUrl(std::string(argv[i]+6));
+    } else if (strncmp(argv[i], "--preload", 9) == 0) {
+      stateOnInit = SUSPENDED;
     }
   }
 
@@ -147,7 +150,7 @@ int init_ws_rpc(int argc, char** argv) {
                                     server->emitCobaltStateEvent(SUSPENDED, 0);
                                     return 1; // call default callback
                                 }, nullptr);
-  server->emitCobaltStateEvent(STARTED, 0);
+  server->emitCobaltStateEvent(stateOnInit, 0);
   auto exitcode = StarboardMain(args.size(), const_cast<char **>(args.data()));
   server->emitCobaltStateEvent(STOPPED, exitcode);
   server = nullptr;
