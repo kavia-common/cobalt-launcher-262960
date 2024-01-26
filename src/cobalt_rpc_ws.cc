@@ -58,12 +58,12 @@ int init_ws_interface(void)
   if (wsPort <= 0 || wsPort > 65535) {
     if (wsPort == 0) {
       DBG("websocket interface not enabled because port set to 0");
+      return 0;
     } else {
       DBGE("websocket interface not enabled. The port out of range value "
                     << wsPortSetting << " " << wsPort);
+      return -1;
     }
-
-    return -1;
   }
 
   try {
@@ -98,8 +98,8 @@ int init_ws_rpc(int argc, char** argv) {
 #endif
   for (int i=1;i<argc && argv != nullptr;i++) {
     args.push_back(argv[i]);
-    if (strncmp(argv[i], "--url=", 6) == 0) {
-      server->setUrl(std::string(argv[i]+6));
+    if ((strncmp(argv[i], "--url=", 6) == 0) && server) {
+      server->setUrl(std::string(argv[i] + 6));
     } else if (strncmp(argv[i], "--preload", 9) == 0) {
       stateOnInit = SUSPENDED;
     }
@@ -144,15 +144,19 @@ int init_ws_rpc(int argc, char** argv) {
     args_str += " ";
   }
   DBG("StarboardMain args: " << args_str);
-  SbRdkSetConcealRequestHandler([](void* unused){
+  if (server) {
+    SbRdkSetConcealRequestHandler([](void* unused){
                                     (void) unused;
                                     DBG("emit suspend event");
                                     server->emitCobaltStateEvent(SUSPENDED, 0);
                                     return 1; // call default callback
                                 }, nullptr);
-  server->emitCobaltStateEvent(stateOnInit, 0);
+    server->emitCobaltStateEvent(stateOnInit, 0);
+  }
   auto exitcode = StarboardMain(args.size(), const_cast<char **>(args.data()));
-  server->emitCobaltStateEvent(STOPPED, exitcode);
+  if (server) {
+    server->emitCobaltStateEvent(STOPPED, exitcode);
+  }
   server = nullptr;
   DBG("Quitting...");
 

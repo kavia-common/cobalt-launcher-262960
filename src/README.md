@@ -7,7 +7,7 @@ All parameters passed to cobalt-launcher are passed to cobalt main. To start for
 
 By default the websocket server will listen on TCP port **10111**. Set environment var "COBALT_WS_PORT" to change that default port.
 
-
+If you don't need the websocket interface and only care about launching cobalt then you can disable the interface by setting environment var "COBALT_WS_PORT" to 0.
 
 ## JSON websocket interface
 JSON interface schema and docs: see ./docs/ subdir. 
