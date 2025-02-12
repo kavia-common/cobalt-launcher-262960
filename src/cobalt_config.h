@@ -23,6 +23,7 @@
 
 #ifdef ENABLE_AS_CONNECTOR
 bool set_language();
+bool set_timezone();
 std::string get_accessability_settings();
 bool set_cert_key_index();
 #endif

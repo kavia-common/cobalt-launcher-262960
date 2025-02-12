@@ -70,6 +70,14 @@ bool set_language()
   return setenv("LANG", lang, 1) == 0;
 }
 
+bool set_timezone()
+{
+  auto const timezone = GetAsConfiguration("cpe.timezone");
+  if(!timezone)
+    return false;
+  return setenv("TZ", timezone, 1) == 0;
+}
+
 std::string get_accessability_settings()
 {
   auto const captions_enabled_str = GetAsSetting("profile.subControl");

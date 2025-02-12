@@ -113,6 +113,8 @@ int init_ws_rpc(int argc, char** argv) {
 #ifdef ENABLE_AS_CONNECTOR
   if(!set_language())
     DBGE("Setting language failed");
+  if(!set_timezone())
+    DBGE("Setting timezone failed");
   try {
     auto const accessability_settings = get_accessability_settings();
     DBG("Starboard accessability settings: " << accessability_settings);
