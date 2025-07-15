@@ -23,5 +23,6 @@
 
 const char* GetAsSetting(const std::string& key);
 const char* GetAsConfiguration(const std::string& key);
+bool getAdvertisingIdSettings(std::string &ifa, std::string &ifaType, std::string &lmt);
 
 #endif

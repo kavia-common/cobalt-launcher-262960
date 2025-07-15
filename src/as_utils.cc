@@ -28,6 +28,8 @@
 #include "logging.h"
 #include "asconnector/asconnector.h"
 #include "rdk_debug.h"
+#include "websocketclient/WebSocketClient.h"
+
 
 typedef enum {
   kAsDataTypeSetting,
@@ -130,3 +132,92 @@ const char* GetAsConfiguration(const std::string& key) {
   return GetAsData(key, kAsDataTypeConfiguration);
 }
 
+class AdManagerWsClient
+{
+public:
+    static AdManagerWsClient* getAdManager()
+    {
+        static AdManagerWsClient instance;
+        return &instance;
+    }
+    AdManagerWsClient(AdManagerWsClient const&) = delete;
+    AdManagerWsClient& operator=(AdManagerWsClient const&) = delete;
+    ~AdManagerWsClient() = default;
+    bool WsGetAdvertisingIdAndExtractValueOfKeys(std::string& ifa, std::string& ifaType, std::string& lmt) const;
+private:
+    AdManagerWsClient() : _wsAdManagerSocket(new WebSocketClient(true, "ws://127.0.0.1:10415"))
+    {
+    }
+    std::unique_ptr<WebSocketClient> _wsAdManagerSocket;
+    constexpr static const char *kAdMngrGetIfaIdEndpoint = "admanager/getAdvertisingId:{\"id\": 0}";
+    constexpr static const char *kAdMngrGetIfaIdRspHeader = "admanager/getAdvertisingId:";
+};
+
+bool AdManagerWsClient::WsGetAdvertisingIdAndExtractValueOfKeys(std::string& ifa, std::string& ifaType, std::string& lmt) const
+{
+    std::string responseData;
+    json_error_t   jsonError;
+    json_t        *jsonTree;
+    json_t        *rspObject;
+    const char* advertisingIdKey = "ifa";
+    const char* advertisingIdType = "ifa_type";
+    const char* advertisingOptOutKey = "lmt";
+
+    if (_wsAdManagerSocket->connect())
+    {
+        _wsAdManagerSocket->setRspHeader(kAdMngrGetIfaIdRspHeader);
+        WebSocketClient::rsp_t result = _wsAdManagerSocket->sendGetCommand(kAdMngrGetIfaIdEndpoint, responseData);
+        _wsAdManagerSocket->disconnect();
+        if (result == WebSocketClient::rsp_t::RSP_OK)
+        {
+            jsonTree = json_loads(responseData.c_str(), 0, &jsonError);
+            if (jsonTree)
+            {
+                rspObject = json_object_get(jsonTree, advertisingIdKey);
+                if (rspObject && json_is_string(rspObject))
+                {
+                    const char* str = json_string_value(rspObject);
+                    if(str)
+                    {
+                        ifa = str;
+                    }
+                }
+                rspObject = json_object_get(jsonTree, advertisingIdType);
+                if (rspObject && json_is_string(rspObject))
+                {
+                    const char* str = json_string_value(rspObject);
+                    if(str)
+                    {
+                        ifaType = str;
+                    }
+                }
+                rspObject = json_object_get(jsonTree, advertisingOptOutKey);
+                if (rspObject && json_is_string(rspObject))
+                {
+                    const char* str = json_string_value(rspObject);
+                    if(str)
+                    {
+                        lmt = str;
+                    }
+                }
+                json_decref(jsonTree);
+            }
+        }
+        else
+        {
+            DBGE("Advertising manager response error!");
+            return false;
+        }
+    }
+    else
+    {
+        DBGE("Advertising manager connect error!");
+        return false;
+    }
+    return true;
+}
+
+bool getAdvertisingIdSettings(std::string &ifa, std::string &ifaType, std::string &lmt)
+{
+    return AdManagerWsClient::getAdManager()->WsGetAdvertisingIdAndExtractValueOfKeys(ifa, ifaType, lmt);
+}

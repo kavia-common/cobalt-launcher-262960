@@ -81,6 +81,7 @@ if (ENABLE_AS_CONNECTOR)
         asconnector
         rdkloggers
         pthread
+        websocketclient
     )
 endif()
 

@@ -129,6 +129,29 @@ bool set_cert_key_index()
   return setenv("COBALT_CERT_KEY_INDEX", std::to_string(key_slot - 1).c_str(), 1) == 0;
 }
 
+std::string get_advertisingid_settings()
+{
+  std::string ifa, ifaType, lmt;
+
+  if (getAdvertisingIdSettings(ifa, ifaType, lmt))
+  {
+    auto json = json_pack("{s:s, s:s, s:s}",
+                          "ifa", ifa.c_str(),
+                          "ifa_type", ifaType.c_str(),
+                          "lmt", lmt.c_str());
+
+    auto json_str =  json_dumps(json, JSON_ENSURE_ASCII);
+    std::string const ret(json_str);
+
+    free(json_str);
+    json_decref(json);
+
+    return ret;
+  }
+
+  return {};
+}
+
 #endif
 
 bool prepare_cert_scope_file()

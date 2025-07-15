@@ -90,6 +90,15 @@ public:
                               } catch (const std::exception& e) {
                                 DBGE(e.what());
                               }
+                              try {
+                                auto const advertisingid_settings = get_advertisingid_settings();
+                                if (!advertisingid_settings.empty())
+                                {
+                                  SbRdkSetSetting("advertisingid", advertisingid_settings.c_str());
+                                }
+                              } catch (const std::exception& e) {
+                                DBGE(e.what());
+                              }
 #endif
                               SbRdkResume();
                               emitCobaltStateEvent(STARTED, 0);

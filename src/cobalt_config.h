@@ -26,6 +26,7 @@ bool set_language();
 bool set_timezone();
 std::string get_accessability_settings();
 bool set_cert_key_index();
+std::string get_advertisingid_settings();
 #endif
 
 std::string get_cobalt_systemproperties();

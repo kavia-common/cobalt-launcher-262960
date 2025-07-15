@@ -127,7 +127,16 @@ int init_ws_rpc(int argc, char** argv) {
   } else {
     DBG("COBALT_CERT_KEY_INDEX set to " << getenv("COBALT_CERT_KEY_INDEX"));
   }
-
+  try {
+    auto const advertisingid_settings = get_advertisingid_settings();
+    DBG("Starboard advertisingid settings: " << advertisingid_settings);
+    if (!advertisingid_settings.empty())
+    {
+      SbRdkSetSetting("advertisingid", advertisingid_settings.c_str());
+    }
+  } catch (const std::exception& e) {
+    DBGE(e.what());
+  }
 #endif
 
   if(!prepare_cert_scope_file())
