@@ -32,10 +32,9 @@ find_package(rpcserver REQUIRED)
 
 if (WSRPC_COBALT_EVERGREEN_LITE)
     add_definitions(-DENABLE_EVERGREEN_LITE=1)
-    find_library(COBALT_LIBRARY loader_app REQUIRED HINTS ${CMAKE_PREFIX_PATH}${COBALT_LIBRARY_HINT})
-else()
-    find_library(COBALT_LIBRARY cobalt REQUIRED)
 endif()
+
+find_library(COBALT_LIBRARY loader_app REQUIRED HINTS ${CMAKE_PREFIX_PATH}${COBALT_LIBRARY_HINT})
 
 include_directories(
     ${JSONCPP_INCLUDE_DIRS}
