@@ -95,41 +95,59 @@ private:
 };
 
 static const char* GetAsData(const std::string& key, const AsDataType type) {
-  const std::string uninitialized = "UNINITIALIZED_DATA";
-  std::map<std::string, std::string>::iterator config_iter;
+  static const std::string uninitialized = "UNINITIALIZED_DATA";
   std::unique_lock<std::mutex> lk(asConnMtx);
+  auto config_iter = asConfig.find(key);
 
-  if (((config_iter = asConfig.find(key)) == asConfig.end()) || (config_iter->second == uninitialized)) {
-    // Data has not been received from AS
-    std::set<std::string>::iterator pending_iter;
-    if ((pending_iter = asPending.find(key)) == asPending.end()) {
+  if (config_iter == asConfig.end() || config_iter->second == uninitialized) {
+    auto pending_iter = asPending.find(key);
+    if (pending_iter == asPending.end()) {
       // Data has not been requested from AS
       asPending.insert(key);
       asConfig[key] = uninitialized;
+
       if (type == kAsDataTypeSetting) {
-          ASConnectorWrapper::GetConnector()->WatchAPISettings(key, key, key);
+        ASConnectorWrapper::GetConnector()->WatchAPISettings(key, key, key);
       } else if (type == kAsDataTypeConfiguration) {
-        // NOTE: empty string is passed as "evtKey" because ASConector don't support "substructure" watching.
-        // At the moment Cobalt don't need to watch API Config changes.
         ASConnectorWrapper::GetConnector()->WatchAPIConfig(key, key, "");
       }
     }
 
-    // Wait for data with 10 seconds timeout
-    asConnCv.wait_until(lk,
+    bool received = asConnCv.wait_until(lk,
                         std::chrono::steady_clock::now() + std::chrono::seconds(10),
-                        [](){ return asPending.empty(); });
-  }
+                        [&]() {
+                          auto it = asConfig.find(key);
+                          return it != asConfig.end() && it->second != uninitialized;
+                        });
 
-  return uninitialized == asConfig[key] ? NULL : asConfig[key].c_str();
+    if (!received) {
+      // Timeout occurred, cleanup and return nullptr
+      asPending.erase(key);
+      asConfig.erase(key);
+      return nullptr;
+    }
+    // Remove from pending after successful receive
+    asPending.erase(key);
+  }
+  return asConfig[key].c_str();
 }
 
 const char* GetAsSetting(const std::string& key) {
-  return GetAsData(key, kAsDataTypeSetting);
+  const char* result = GetAsData(key, kAsDataTypeSetting);
+  if (!result) {
+    DBGE("Failed to get AS setting: " << key);
+    return "";
+  }
+  return result;
 }
 
 const char* GetAsConfiguration(const std::string& key) {
-  return GetAsData(key, kAsDataTypeConfiguration);
+  const char* result = GetAsData(key, kAsDataTypeConfiguration);
+  if (!result) {
+    DBGE("Failed to get AS configuration: " << key);
+    return "";
+  }
+  return result;
 }
 
 class AdManagerWsClient
